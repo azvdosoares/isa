@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SGI QSMS</title>
+
+<style>
+body { font-family: Arial; margin:0; background:#eaf5ea; }
+header { background:#2e7d32; color:white; padding:10px; text-align:center; }
+nav { display:flex; flex-wrap:wrap; justify-content:center; }
+nav button { margin:5px; padding:10px; border:none; background:#66bb6a; color:white; border-radius:5px; }
+.container { padding:15px; }
+.card { background:white; padding:15px; margin-bottom:15px; border-radius:8px; }
+input, select, textarea { width:100%; padding:10px; margin:5px 0; }
+button { padding:10px; margin:5px 0; width:100%; background:#43a047; color:white; border:none; border-radius:5px; }
+
+.status { width:10px;height:10px;border-radius:50%;display:inline-block;margin-right:5px;}
+.verde { background:green; }
+.vermelho { background:red; }
+</style>
+</head>
+
+<body>
+
+<div id="login">
+<div class="container">
+<div class="card">
+<h3> 🔐 Login SGI</h3>
+<p style="text-align:center;color:#2e7d32;font-weight:bold;">
+"Gestão inteligente hoje, segurança garantida amanhã.Este é o 
+futuro e o futuro é a SGInova"
+</p>
+<input id="user" placeholder="Usuário">
+<input id="pass" type="password" placeholder="Senha">
+<button onclick="loginSistema()">Entrar</button>
+</div>
+</div>
+</div>
+
+<div id="app" style="display:none;">
+<header> 🏭 SISTEMA SGI SGInova</header>
+
+<nav>
+<button onclick="dashboard()"> 📊 Dashboard</button>
+<button onclick="menuQualidade()"> 📋 Qualidade</button>
+<button onclick="menuSeguranca()"> 🦺 Segurança</button>
+<button onclick="meioUI()"> 🌱 Meio Ambiente</button>
+</nav>
+
+<div class="container" id="content"></div>
+</div>
+
+<script>
+
+// ===== LOGIN =====
+function loginSistema(){
+if(user.value==="admin" && pass.value==="123"){
+login.style.display="none";
+app.style.display="block";
+dashboard();
+}else alert("Login inválido");
+}
+
+// ===== DADOS =====
+let qualidade = JSON.parse(localStorage.getItem("qualidade")) || [];
+let acidentes = JSON.parse(localStorage.getItem("acidentes")) || [];
+let epis = JSON.parse(localStorage.getItem("epis")) || [];
+let meio = JSON.parse(localStorage.getItem("meio")) || [];
+
+function salvar(){
+localStorage.setItem("qualidade", JSON.stringify(qualidade));
+localStorage.setItem("acidentes", JSON.stringify(acidentes));
+localStorage.setItem("epis", JSON.stringify(epis));
+localStorage.setItem("meio", JSON.stringify(meio));
+}
+
+// ===== VALIDAÇÃO =====
+function validar(ids){
+for(let id of ids){
+if(!document.getElementById(id).value){
+alert("Preencha todos os campos!");
+return false;
+}}
+return true;
+}
+
+// ===== GERAR NC =====
+function gerarNC(){
+let n=qualidade.length+1;
+let d=new Date();
+return String(n).padStart(3,"0")+"/"+String(d.getMonth()+1).padStart(2,"0")+"/"+String(d.getFullYear()).slice(-2);
+}
+
+// ===== DASHBOARD =====
+function dashboard(){
+let abertas=qualidade.filter(q=>!q.fechado).length;
+let fechadas=qualidade.filter(q=>q.fechado).length;
+
+content.innerHTML=`
+<div class="card">
+<h3>Dashboard</h3>
+<p style="font-size:16px;color:#2e7d32;font-weight:bold;text-align:center;">
+"Qualidade não é um ato, é um hábito de melhoria contínua."
+</p>
+<p>NC Abertas: ${abertas}</p>
+<p>NC Fechadas: ${fechadas}</p>
+<p>Acidentes: ${acidentes.length}</p>
+<p>EPIs: ${epis.length}</p>
+<p>Resíduos: ${meio.length}</p>
+<canvas id="grafico"></canvas>
+</div>
+`;
+
+setTimeout(()=>desenharGrafico(abertas,fechadas),100);
+}
+
+// GRÁFICO SIMPLES
+function desenharGrafico(abertas, fechadas){
+let canvas = document.getElementById("grafico");
+let ctx = canvas.getContext("2d");
+
+canvas.height = 200;
+
+let total = abertas + fechadas || 1;
+
+let larguraA = (abertas/total) * canvas.width;
+let larguraF = (fechadas/total) * canvas.width;
+
+ctx.fillStyle = "red";
+ctx.fillRect(0, 50, larguraA, 50);
+
+ctx.fillStyle = "green";
+ctx.fillRect(larguraA, 50, larguraF, 50);
+
+ctx.fillStyle = "black";
+ctx.fillText("Abertas", 10, 40);
+ctx.fillText("Fechadas", larguraA + 10, 40);
+}
+
+// ================= QUALIDADE =================
+function menuQualidade(){
+content.innerHTML=`
+<div class="card">
+<button onclick="ncUI()">Cadastro NC</button>
+<button onclick="fechamentoUI()">Fechamento NC</button>
+</div>
+
+<div class="card">
+<h3>Lista de NC</h3>
+${qualidade.map((q,i)=>`
+<div>
+<span class="status ${q.fechado?'verde':'vermelho'}"></span>
+${q.numero} - ${q.desc}
+<button onclick="editNC(${i})">Editar</button>
+<button onclick="delNC(${i})">Excluir</button>
+</div>
+`).join("")}
+</div>`;
+}
+
+function ncUI(){
+content.innerHTML=`
+<div class="card">
+<input id="dataNC" type="date">
+<input id="desc" placeholder="Descrição">
+<input id="rast" placeholder="Rastreabilidade">
+
+<h4>5W2H</h4>
+<input id="what" placeholder="O que">
+<input id="why" placeholder="Por quê">
+<input id="where" placeholder="Onde">
+<input id="when" type="date">
+<input id="who" placeholder="Quem">
+<input id="how" placeholder="Como">
+<input id="howmuch" placeholder="Quanto">
+
+<button onclick="addNC()">Salvar</button>
+</div>`;
+}
+
+function addNC(){
+if(!validar(["dataNC","desc","rast","what","why","where","when","who","how","howmuch"])) return;
+
+qualidade.push({
+numero:gerarNC(),
+desc:desc.value,
+fechado:false
+});
+salvar();
+menuQualidade();
+}
+
+function editNC(i){
+let novo=prompt("Editar:",qualidade[i].desc);
+if(novo){qualidade[i].desc=novo; salvar();}
+menuQualidade();
+}
+
+function delNC(i){
+qualidade.splice(i,1);
+salvar();
+menuQualidade();
+}
+
+// FECHAMENTO
+function fechamentoUI(){
+let lista=qualidade.map((q,i)=>`<option value="${i}">${q.numero}</option>`).join("");
+
+content.innerHTML=`
+<div class="card">
+<select id="ncSelect">${lista}</select>
+<textarea id="descF" placeholder="Descrição do fechamento"></textarea>
+<input id="dataF" type="date">
+<button onclick="fecharNC()">Fechar</button>
+</div>`;
+}
+
+function fecharNC(){
+let i=ncSelect.value;
+if(!descF.value || !dataF.value){ alert("Preencha tudo"); return; }
+
+qualidade[i].fechado=true;
+qualidade[i].descFech=descF.value;
+qualidade[i].dataFech=dataF.value;
+
+salvar();
+menuQualidade();
+}
+
+// ================= SEGURANÇA =================
+function menuSeguranca(){
+content.innerHTML=`
+<div class="card">
+<button onclick="formEPI()">⛑️EPI</button>
+<button onclick="formAcidente()"> ⛑️🔥⚠️ Acidente</button>
+</div>`;
+}
+
+// EPI
+function formEPI(){
+content.innerHTML=`
+<div class="card">
+<input id="nome" placeholder="Nome">
+<input id="matricula" placeholder="Matrícula">
+<input id="epi" placeholder="EPI">
+<input id="ca" placeholder="CA">
+<select id="tipo">
+<option>Primeira Entrega</option>
+<option>Troca</option>
+</select>
+<input id="prox" type="date">
+<button onclick="addEPI()">Salvar</button>
+</div>
+
+<div class="card">
+${epis.map((e,i)=>`
+<div>${e.nome} - ${e.epi}
+<button onclick="editEPI(${i})">Editar</button>
+<button onclick="delEPI(${i})">Excluir</button>
+</div>
+`).join("")}
+</div>`;
+}
+
+function addEPI(){
+if(!validar(["nome","matricula","epi","ca","tipo","prox"])) return;
+
+epis.push({nome:nome.value,epi:epi.value});
+salvar();
+formEPI();
+}
+
+function editEPI(i){
+let n=prompt("Nome:",epis[i].nome);
+if(n){epis[i].nome=n; salvar();}
+formEPI();
+}
+
+function delEPI(i){
+epis.splice(i,1);
+salvar();
+formEPI();
+}
+
+// ACIDENTE
+function formAcidente(){
+content.innerHTML=`
+<div class="card">
+<input id="func" placeholder="Funcionário">
+<input id="descAc" placeholder="Descrição do acidente">
+<input id="dataA" type="date">
+<input id="horaA" type="time">
+<h4>A CAT foi aberta?</h4>
+<select id="cat">
+<option>Sim</option>
+<option>Não</option>
+</select>
+
+<input id="dataCat" type="date">
+<input id="horaCat" type="time">
+<input id="respCat" placeholder="Responsável CAT">
+
+<h4>6M</h4>
+<textarea id="metodo" placeholder="Método"></textarea>
+<textarea id="maquina" placeholder="Máquina"></textarea>
+<textarea id="material" placeholder="Material"></textarea>
+<textarea id="mao" placeholder="Mão de obra"></textarea>
+<textarea id="medicao" placeholder="Medição"></textarea>
+<textarea id="meio" placeholder="Meio Ambiente"></textarea>
+<button onclick="addAc()">Salvar</button>
+</div>
+
+<div class="card">
+${acidentes.map((a,i)=>`
+<div>${a.func} - ${a.desc}
+<button onclick="editAc(${i})">Editar</button>
+<button onclick="delAc(${i})">Excluir</button>
+</div>
+`).join("")}
+</div>`;
+}
+
+function addAc(){
+if(!validar(["func","descAc","dataA","horaA","cat","metodo","maquina","material","mao","medicao"])) return;
+
+acidentes.push({func:func.value,desc:descAc.value});
+salvar();
+formAcidente();
+}
+
+function editAc(i){
+let d=prompt("Descrição:",acidentes[i].desc);
+if(d){acidentes[i].desc=d; salvar();}
+formAcidente();
+}
+
+function delAc(i){
+acidentes.splice(i,1);
+salvar();
+formAcidente();
+}
+
+// ================= MEIO AMBIENTE =================
+function meioUI(){
+content.innerHTML=`
+<div class="card">
+
+<input id="descR" placeholder="Descrição do resíduo">
+<input id="forn" placeholder="Fornecedor">
+<input id="rastR" placeholder="Rastreabilidade">
+<input id="resp" placeholder="Responsável coleta">
+<input id="placa" placeholder="Placa">
+<input id="modelo" placeholder="Modelo veículo">
+
+<select id="status">
+<option>Aberto</option>
+<option>Fechado</option>
+</select>
+
+<select id="tipoR">
+<option>Sólido</option>
+<option>Líquido</option>
+<option>Embalagem</option>
+</select>
+
+<select id="qtd">
+<option>KG</option>
+<option>Unidade</option>
+<option>Litro</option>
+</select>
+
+<input id="respLib" placeholder="Responsável liberação">
+<input id="dataM" type="date">
+
+<button onclick="addRes()">Salvar</button>
+
+</div>
+
+<div class="card">
+${meio.map((m,i)=>`
+<div>${m.desc}
+<button onclick="editRes(${i})">Editar</button>
+<button onclick="delRes(${i})">Excluir</button>
+</div>
+`).join("")}
+</div>`;
+}
+
+function addRes(){
+if(!validar(["descR","forn","rastR","resp","placa","modelo","status","tipoR","qtd","respLib","dataM"])) return;
+
+meio.push({desc:descR.value});
+salvar();
+meioUI();
+}
+
+function editRes(i){
+let d=prompt("Editar:",meio[i].desc);
+if(d){meio[i].desc=d; salvar();}
+meioUI();
+}
+
+function delRes(i){
+meio.splice(i,1);
+salvar();
+meioUI();
+}
+
+</script>
+
+</body>
+</html>
